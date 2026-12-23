@@ -1,3 +1,4 @@
+import { PROMPTS } from './game';
 import { usePlayer, useTabLock } from './net';
 import { Btn, Card, Grid, Board, Taken, MODES } from './ui';
 
@@ -39,8 +40,20 @@ function Play({ onExit }) {
           {bingo && <div className="banner gold">🔔 BINGO! Tell the admin.</div>}
           {asked && v.phase === 'play' && <div className="banner red">The admin wants proof for a marked square.</div>}
           {v.phase === 'locked' && <div className="banner green">Cards are locked. Results below.</div>}
-          <Grid card={v.you.card} marks={marks} proof={v.you.proof} mode={v.mode} onTap={toggle} locked={v.phase !== 'play'} />
-          {v.phase === 'play' && <p className="muted">Tap to tick, tap again to untick. {MODES[v.mode]}.</p>}
+          {v.phase === 'play' && (
+            <div className="now-call" aria-live="polite">
+              {v.current == null ? <strong>Waiting for the first tile…</strong> : (
+                <>
+                  <small>TILE {v.called.length}</small>
+                  <strong>{PROMPTS[v.current]}</strong>
+                  <small>{v.you.card.includes(v.current) ? 'It is on your card. Tap it if it is true.' : 'Not on your card.'}</small>
+                </>
+              )}
+            </div>
+          )}
+          <Grid card={v.you.card} marks={marks} proof={v.you.proof} mode={v.mode} onTap={toggle} locked={v.phase !== 'play'}
+            current={v.phase === 'play' ? v.current : null} called={v.phase === 'play' ? v.called : undefined} />
+          {v.phase === 'play' && <p className="muted">Only the drawn tile can be ticked or unticked. {MODES[v.mode]}.</p>}
         </>
       )}
       <Card edge="gold"><h2>{v.phase === 'locked' ? '🏆 Results' : 'Players'}</h2><Board rows={v.board} /></Card>

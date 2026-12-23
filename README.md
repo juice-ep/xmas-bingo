@@ -11,9 +11,9 @@ A party bingo game for the office. One admin runs a room, players join from thei
 
 ## How to play
 1. Admin: **Create a room**, share the QR code or invite link, tap **Start game**.
-2. Players: enter a name, then tap squares that are true about you. Tap again to untick.
+2. Admin: **Draw first tile**. Players tick it if it is true about them (tap again to untick).
 3. Admin: tap a player's ticked square to **Ask proof**, **Accept** or **Reject**.
-4. Admin: **Next: lock cards** shows results. **Start new round** deals new cards.
+4. Admin: **Next: lock & draw** locks that tile and draws another at random. **End round** shows results. **Start new round** deals new cards.
 
 ## How it works
 Players connect directly to the admin's device over WebRTC, using the free public PeerJS service for introductions (and relay where needed).

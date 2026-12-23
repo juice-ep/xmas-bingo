@@ -31,16 +31,18 @@ export const Card = ({ children, edge = 'green', className }) => (
   </div>
 );
 
-export function Grid({ card, marks, proof = {}, mode, onTap, locked, selected }) {
+export function Grid({ card, marks, proof = {}, mode, onTap, locked, selected, current, called }) {
   const winners = new Set(winningLines(card, marks, mode).flat());
   return (
     <div className="grid">
       {card.map((item, i) => {
         const free = item === FREE, on = free || marks.includes(i), p = proof[i];
-        const cls = ['tile', free && 'free', on && !free && 'on', winners.has(i) && 'win', p, selected === i && 'sel'].filter(Boolean).join(' ');
+        const now = item === current, missed = called && !on && !now && called.includes(item);
+        const cls = ['tile', now && 'now', missed && 'missed', free && 'free', on && !free && 'on', winners.has(i) && 'win', p, selected === i && 'sel'].filter(Boolean).join(' ');
         return (
-          <button key={i} className={cls} aria-pressed={on} disabled={free || locked || !onTap} onClick={() => onTap(i)}>
+          <button key={i} className={cls} aria-pressed={on} disabled={free || locked || !onTap || (called && !now)} onClick={() => onTap(i)}>
             <span>{free ? '🎅 Free Santa' : PROMPTS[item]}</span>
+            {!p && now && <em>Now</em>}
             {p && <em>{p === 'asked' ? 'Proof?' : p === 'ok' ? 'Proved ✓' : 'Rejected'}</em>}
           </button>
         );

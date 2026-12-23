@@ -25,6 +25,9 @@ function Admin({ onExit }) {
   const asked = rows.flatMap((r) => Object.values(room.players[r.pid].proof)).filter((v) => v === 'asked').length;
   const p = open && room.players[open];
   const tapped = p && cell != null && p.marks.includes(cell);
+  const current = G.currentTile(room), left = G.remaining(room).length;
+  const onIt = current == null ? [] : Object.values(room.players).filter((x) => x.card.includes(current));
+  const ticked = onIt.filter((x) => x.marks.includes(x.card.indexOf(current)));
   const verdict = (v) => { commit((r) => G.judge(r, open, cell, v)); setCell(null); };
 
   return (
@@ -44,10 +47,18 @@ function Admin({ onExit }) {
         )}
         <div className="row">
           <Btn tone="white" size="small" onClick={() => navigator.clipboard?.writeText(link).then(() => setCopied(true))}>{copied ? 'Link copied' : 'Copy invite link'}</Btn>
-          {room.phase === 'lobby' && <Btn tone="green" disabled={!rows.length} onClick={() => commit((r) => { r.phase = 'play'; })}>Start game</Btn>}
-          {room.phase === 'play' && <Btn onClick={() => confirm('Lock every card for this round? Players cannot change ticks after this.') && commit((r) => { r.phase = 'locked'; })}>Next: lock cards</Btn>}
+          {room.phase === 'lobby' && <Btn tone="green" disabled={!rows.length} onClick={() => commit((r) => { r.phase = 'play'; r.called = []; })}>Start game</Btn>}
+          {room.phase === 'play' && left > 0 && <Btn onClick={() => commit(G.drawTile)}>{current == null ? 'Draw first tile' : 'Next: lock & draw'}</Btn>}
+          {room.phase === 'play' && <Btn tone={left ? 'white' : 'red'} size={left ? 'small' : 'medium'} onClick={() => confirm('End this round and lock every card?') && commit((r) => { r.phase = 'locked'; })}>End round</Btn>}
           {room.phase === 'locked' && <Btn tone="green" onClick={() => confirm('Deal new cards to everyone? This round’s ticks are cleared.') && (setCell(null), commit(G.newRound))}>Start new round</Btn>}
         </div>
+        {room.phase === 'play' && current != null && (
+          <div className="now-call" aria-live="polite">
+            <small>TILE {room.called.length}</small>
+            <strong>{G.PROMPTS[current]}</strong>
+            <small>{ticked.length} of {onIt.length} with this tile ticked it</small>
+          </div>
+        )}
         <p className="muted">Keep this screen open: your device runs the room.</p>
       </Card>
 

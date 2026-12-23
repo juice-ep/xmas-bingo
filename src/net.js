@@ -171,7 +171,7 @@ export function usePlayer(live) {
           const { view } = m, sameRound = ref.current.view?.round === view.round;
           // drop queued taps once the host reflects them, or once they can no longer apply
           const pending = Object.fromEntries(Object.entries(ref.current.pending || {}).filter(
-            ([i, on]) => sameRound && view.phase === 'play' && view.you.marks.includes(Number(i)) !== on));
+            ([i, on]) => sameRound && view.phase === 'play' && view.you.card[i] === view.current && view.you.marks.includes(Number(i)) !== on));
           update({ view, pending, name: view.you.name });
           setConnected(true);
           if (first) { first = false; flush(); }
@@ -195,7 +195,7 @@ export function usePlayer(live) {
 
   const toggle = (idx) => {
     const { view, pending = {} } = ref.current;
-    if (view?.phase !== 'play') return;
+    if (view?.phase !== 'play' || view.you.card[idx] !== view.current) return;
     const current = idx in pending ? pending[idx] : view.you.marks.includes(idx);
     update({ pending: { ...pending, [idx]: !current } });
     if (connRef.current?.open) connRef.current.send({ t: 'mark', round: view.round, idx, on: !current });

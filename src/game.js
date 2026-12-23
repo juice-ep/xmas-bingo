@@ -37,7 +37,19 @@ export const winningLines = (card, marks, mode) =>
   LINES[mode].filter((line) => line.every((i) => card[i] === FREE || marks.includes(i)));
 
 /* ---- host-side rules: the host is the only place state changes ---- */
-export const newRoom = () => ({ code: roomCode(), phase: 'lobby', round: 1, mode: 'three', players: {}, feed: [] });
+export const newRoom = () => ({ code: roomCode(), phase: 'lobby', round: 1, mode: 'three', players: {}, feed: [], called: [] });
+
+export const currentTile = (room) => room.called?.at(-1) ?? null;
+/* only prompts that sit on somebody's card and have not been called yet */
+export const remaining = (room) => [...new Set(Object.values(room.players).flatMap((p) => p.card))]
+  .filter((i) => i !== FREE && !(room.called || []).includes(i));
+export function drawTile(room) {
+  const left = remaining(room);
+  if (room.phase !== 'play' || !left.length) return;
+  const id = left[rand(left.length)];
+  room.called = [...(room.called || []), id];
+  log(room, 'Admin', `drew “${PROMPTS[id]}”`);
+}
 
 const blank = (mode) => ({ card: makeCard(mode), marks: [], proof: {}, bingoAt: null });
 
@@ -62,6 +74,7 @@ export function setMark(room, pid, { round, idx, on }) {
   const p = room.players[pid];
   if (!p || room.phase !== 'play' || round !== room.round) return;
   if (!Number.isInteger(idx) || idx < 0 || idx > 15 || p.card[idx] === FREE) return;
+  if (p.card[idx] !== currentTile(room)) return; // earlier tiles are locked, later ones not drawn yet
   if (p.marks.includes(idx) === !!on) return;
   p.marks = on ? [...p.marks, idx] : p.marks.filter((i) => i !== idx);
   // a proof request survives untick/retick; an earlier rejection turns back into a request
@@ -83,7 +96,7 @@ export function judge(room, pid, idx, verdict) {
 }
 
 export function newRound(room) {
-  room.round += 1; room.phase = 'play'; room.feed = [];
+  room.round += 1; room.phase = 'play'; room.feed = []; room.called = [];
   for (const p of Object.values(room.players)) Object.assign(p, blank(room.mode));
 }
 export function setMode(room, mode) {
@@ -100,5 +113,7 @@ export const leaderboard = (room) => Object.entries(room.players)
 export const viewFor = (room, pid) => ({
   code: room.code, phase: room.phase, round: room.round, mode: room.mode,
   you: room.players[pid],
+  current: currentTile(room),
+  called: room.called || [],
   board: leaderboard(room).map(({ pid: id, ...row }) => ({ ...row, me: id === pid })),
 });
