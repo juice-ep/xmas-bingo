@@ -11,6 +11,7 @@ import { load, save, HOST, PLAYER, ROLE } from './store';
 import { Btn, Card, C } from './ui';
 import Host from './Host';
 import Player from './Player';
+import InstallNudge from './install';
 
 const invited = () => (new URLSearchParams(location.search).get('room') || '').toUpperCase().slice(0, 5);
 const setUrl = (code) => history.replaceState(null, '', code ? `?room=${code}` : location.pathname);
@@ -72,7 +73,7 @@ function App() {
       <header>
         <button onClick={() => go('home')}>🎄 Christmas Office Bingo</button>
       </header>
-      {screen === 'home' && <Home go={go} />}
+      {screen === 'home' && <><Home go={go} /><InstallNudge /></>}
       {screen === 'host' && <Host onExit={() => { save(ROLE, null); go('home'); }} />}
       {screen === 'player' && <Player onExit={() => { save(PLAYER, null); save(ROLE, null); go('home'); }} />}
     </main>

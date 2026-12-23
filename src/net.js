@@ -62,8 +62,11 @@ export function useHost(live) {
     let peer, retry, stopped = false;
     const refresh = () => setOnline([...conns.current].filter(([, c]) => Date.now() - c.seen < 15000).map(([p]) => p));
     const onConn = (conn) => {
-      let pid = null;
+      let pid = null, since = 0, count = 0;
       conn.on('data', (m) => {
+        // rate limit: at most 30 messages per 10 s from one phone (normal use is a handful)
+        if (Date.now() - since > 10000) { since = Date.now(); count = 0; }
+        if (++count > 30) return;
         if (m?.t === 'hello' && typeof m.pid === 'string' && /^[a-f0-9]{24}$/.test(m.pid)) {
           pid = m.pid;
           const old = conns.current.get(pid);
